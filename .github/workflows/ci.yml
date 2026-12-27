@@ -1,0 +1,62 @@
+name: CI — Build & Test (.NET 10)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Windows Build & Unit Tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    env:
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 LTS SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore NetShieldPro.sln
+
+      - name: Build solution (Release)
+        run: dotnet build NetShieldPro.sln --no-restore -c Release
+
+      - name: Run automated tests
+        run: >
+          dotnet test tests/NetShieldPro.Tests/NetShieldPro.Tests.csproj
+          --no-build -c Release
+          --verbosity normal
+          --filter "FullyQualifiedName!~LiveCollectors_ReadRealWindowsTelemetry&FullyQualifiedName!~PerformanceAndLifecycle_CoordinatorAt1SecondInterval"
+          --logger "trx;LogFileName=test-results.trx"
+
+      - name: Verify no prohibited binaries or databases are tracked
+        shell: pwsh
+        run: |
+          $forbidden = git ls-files | Where-Object {
+            $_ -match '\.(exe|dll|pdb|db|db-wal|db-shm|sqlite|sqlite3|pfx|key|env|bak)$' -or
+            $_ -match '^(bin|obj|publish|data)/'
+          }
+          if ($forbidden) {
+            Write-Error "Forbidden tracked files detected:`n$($forbidden -join "`n")"
+            exit 1
+          }
+          Write-Host "Hygiene check passed: no binaries, databases, or secrets tracked."

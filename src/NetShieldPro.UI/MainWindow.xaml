@@ -1,0 +1,774 @@
+<Window x:Class="NetShieldPro.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:NetShieldPro.UI.Controls"
+        Title="NETSHIELD PRO — Real-Time Windows Network Security Monitor"
+        Width="1360" Height="820" MinWidth="1080" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDeep}" Foreground="{StaticResource TextPrimary}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="58"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="28"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP COMMAND BAR -->
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushSoc}" BorderThickness="0,0,0,1" Padding="16,0">
+            <DockPanel LastChildFill="True">
+                <!-- Brand -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left" Margin="0,0,24,0">
+                    <Border Background="#0284C7" CornerRadius="7" Width="32" Height="32" Margin="0,0,10,0">
+                        <TextBlock Text="🛡" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="NETSHIELD PRO" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock Text="LOCAL-FIRST SOC MONITOR" FontSize="9" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Right Controls -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Border x:Name="PrivacyPill" Background="#0F2E24" BorderBrush="#10B981" BorderThickness="1" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
+                        <TextBlock x:Name="PrivacyPillText" Text="● 100% OFFLINE" FontSize="10" FontWeight="Bold" Foreground="#34D399"/>
+                    </Border>
+                    <Border x:Name="PrivPill" Background="#1E293B" BorderBrush="#475569" BorderThickness="1" CornerRadius="12" Padding="10,4" Margin="0,0,6,0">
+                        <TextBlock x:Name="PrivPillText" Text="STANDARD USER" FontSize="10" FontWeight="Bold" Foreground="#CBD5E1"/>
+                    </Border>
+                    <Button x:Name="ElevateBtn" Content="Restart as Admin" Style="{StaticResource SocButton}" Margin="0,0,12,0" Padding="10,4" Click="Elevate_Click"/>
+                    <Border x:Name="StatePill" Background="#064E3B" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
+                        <TextBlock x:Name="StatePillText" Text="● LIVE" FontSize="10" FontWeight="Bold" Foreground="#34D399"/>
+                    </Border>
+                    <Button x:Name="PauseResumeBtn" Content="Pause" Style="{StaticResource SocButton}" Width="68" Margin="0,0,6,0" Click="PauseResume_Click"/>
+                    <Button x:Name="StartStopBtn" Content="Stop" Style="{StaticResource SocDangerButton}" Width="60" Click="StartStop_Click"/>
+                </StackPanel>
+
+                <!-- Live Rate Ticker -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="↓ " Foreground="#38BDF8" FontSize="13" FontWeight="Bold"/>
+                    <TextBlock x:Name="TopDownText" Text="0 B/s" FontSize="13" FontWeight="SemiBold" Margin="0,0,18,0"/>
+                    <TextBlock Text="↑ " Foreground="#10B981" FontSize="13" FontWeight="Bold"/>
+                    <TextBlock x:Name="TopUpText" Text="0 B/s" FontSize="13" FontWeight="SemiBold" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="TopConnText" Text="0 Conns" FontSize="12" Foreground="#94A3B8"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- STORAGE FALLBACK BANNER (hidden unless fallback used) -->
+        <Border x:Name="FallbackBanner" Grid.Row="1" Background="#3B2406" BorderBrush="#D97706" BorderThickness="0,0,0,1" Padding="16,6" Visibility="Collapsed">
+            <TextBlock x:Name="FallbackBannerText" Foreground="#FDE68A" FontSize="12" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- MAIN WORKSPACE -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="216"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- SIDEBAR NAVIGATION -->
+            <Border Grid.Column="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushSoc}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="12,10,12,12">
+                        <Border Background="#0A1222" BorderBrush="#1F2E4D" BorderThickness="1" CornerRadius="8" Padding="10">
+                            <StackPanel>
+                                <TextBlock Text="SECURITY SCORE" FontSize="9" Foreground="#94A3B8" FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock x:Name="NavScoreText" Text="100" FontSize="22" FontWeight="Bold" Foreground="#10B981"/>
+                                    <TextBlock Text="/100" FontSize="12" Foreground="#64748B" VerticalAlignment="Bottom" Margin="2,0,0,3"/>
+                                </StackPanel>
+                                <TextBlock x:Name="NavConfidenceText" Text="Confidence: --/10 checks" FontSize="10" Foreground="#94A3B8"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,10,0,0">
+                            <RadioButton x:Name="NavOverview" Content="Overview" Style="{StaticResource NavButton}" IsChecked="True" Checked="Nav_Checked" Tag="0"/>
+                            <RadioButton x:Name="NavTraffic" Content="Network Traffic" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="1"/>
+                            <RadioButton x:Name="NavConnections" Content="Active Connections" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="2"/>
+                            <RadioButton x:Name="NavApps" Content="Applications" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="3"/>
+                            <RadioButton x:Name="NavLan" Content="Local Network" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="4"/>
+                            <RadioButton x:Name="NavDnsIp" Content="DNS &amp; IP Intel" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="5"/>
+                            <RadioButton x:Name="NavEvents" Content="Security Events" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="6"/>
+                            <RadioButton x:Name="NavBaseline" Content="Threats &amp; Baseline" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="7"/>
+                            <RadioButton x:Name="NavResponse" Content="Response &amp; Audit" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="8"/>
+                            <RadioButton x:Name="NavReports" Content="Reports &amp; Exports" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="9"/>
+                            <RadioButton x:Name="NavSettings" Content="Settings &amp; Controls" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="10"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- CONTENT VIEWS -->
+            <Grid Grid.Column="1" Margin="18">
+
+                <!-- 0: OVERVIEW -->
+                <ScrollViewer x:Name="ViewOverview" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Security Command Center" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+
+                        <!-- Top Row: Score + KPIs -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="230"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource SocCard}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="TRANSPARENT SCORE" Style="{StaticResource CardTitle}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                    <ctrl:ScoreRingControl x:Name="OverviewScoreRing" Width="130" Height="130"/>
+                                    <TextBlock x:Name="OverviewConfidenceText" Text="Checks active: --/10" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <UniformGrid Grid.Column="2" Columns="3" Rows="2">
+                                <Border Style="{StaticResource SocCard}" Margin="0,0,10,10">
+                                    <StackPanel>
+                                        <TextBlock Text="DOWNLOAD SPEED" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="KpiDownSpeed" Text="0 B/s" Style="{StaticResource KpiValue}" Foreground="#38BDF8" Margin="0,6,0,2"/>
+                                        <TextBlock x:Name="KpiDownTotal" Text="Total: 0 B" FontSize="11" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SocCard}" Margin="0,0,10,10">
+                                    <StackPanel>
+                                        <TextBlock Text="UPLOAD SPEED" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="KpiUpSpeed" Text="0 B/s" Style="{StaticResource KpiValue}" Foreground="#10B981" Margin="0,6,0,2"/>
+                                        <TextBlock x:Name="KpiUpTotal" Text="Total: 0 B" FontSize="11" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SocCard}" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="ACTIVE CONNECTIONS" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="KpiConns" Text="0" Style="{StaticResource KpiValue}" Margin="0,6,0,2"/>
+                                        <TextBlock x:Name="KpiExtConns" Text="0 Est. TCP · 0 Listen · 0 Ext" FontSize="11" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock Text="ACTIVE ALERTS" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="KpiAlerts" Text="0" Style="{StaticResource KpiValue}" Foreground="#F59E0B" Margin="0,6,0,2"/>
+                                        <TextBlock x:Name="KpiCritHigh" Text="0 Crit · 0 High" FontSize="11" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock Text="FIREWALL &amp; VPN" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="KpiFirewall" Text="Checking…" FontSize="15" FontWeight="Bold" Foreground="#10B981" Margin="0,6,0,2"/>
+                                        <TextBlock x:Name="KpiVpn" Text="VPN: None detected" FontSize="11" Foreground="#94A3B8" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="KpiFwTimestamp" Text="Checked: --:--:--" FontSize="9" Foreground="#64748B" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SocCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="DNS &amp; IP STATUS" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="KpiDns" Text="Reading…" FontSize="12" FontWeight="SemiBold" Margin="0,5,0,2" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="KpiPrivateIp" Text="Private: --" FontSize="10" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="KpiPublicIp" Text="Public: Offline mode" FontSize="10" Foreground="#94A3B8" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </Grid>
+
+                        <!-- Live Bandwidth Chart -->
+                        <Border Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="LIVE NETWORK THROUGHPUT (1s INTERVAL)" Style="{StaticResource CardTitle}"/>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <TextBlock x:Name="OverviewChartTs" Text="" Foreground="#64748B" FontSize="10" Margin="0,0,12,0"/>
+                                        <TextBlock Text="■ Download   " Foreground="#38BDF8" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock Text="■ Upload" Foreground="#10B981" FontSize="11" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <ctrl:LiveTrafficChart x:Name="OverviewChart" Height="185"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Top Applications + Score Explanations -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock Text="PER-APPLICATION NETWORK USAGE (TOP ACTIVE)" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="OverviewAppModeText" Text="Socket counts (Admin ETW for bytes)" FontSize="10" Foreground="#64748B" DockPanel.Dock="Right"/>
+                                    </DockPanel>
+                                    <DataGrid x:Name="OverviewAppsGrid" Style="{StaticResource SocDataGrid}" Height="150">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Application" Binding="{Binding ProcessName}" Width="140"/>
+                                            <DataGridTextColumn Header="Conns" Binding="{Binding ActiveConnectionCount}" Width="55"/>
+                                            <DataGridTextColumn Header="External" Binding="{Binding ExternalConnectionCount}" Width="62"/>
+                                            <DataGridTextColumn Header="Down" Binding="{Binding DownSpeedText}" Width="86"/>
+                                            <DataGridTextColumn Header="Up" Binding="{Binding UpSpeedText}" Width="86"/>
+                                            <DataGridTextColumn Header="Signature" Binding="{Binding SignatureStatus}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <TextBlock Text="SCORE EXPLANATION" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                                    <TextBlock x:Name="OverviewScoreExplain" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap"
+                                               Text="Score starts at 100. Every deduction is itemized below and in Threats &amp; Baseline."/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Health Pills & Recent Timeline -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <TextBlock Text="RECENT SECURITY EVENT TIMELINE" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <DataGrid x:Name="OverviewAlertsGrid" Style="{StaticResource SocDataGrid}" Height="190">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Time" Binding="{Binding Timestamp.LocalDateTime, StringFormat=HH:mm:ss}" Width="72"/>
+                                            <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="88"/>
+                                            <DataGridTextColumn Header="Evidence" Binding="{Binding EpistemicTag}" Width="130"/>
+                                            <DataGridTextColumn Header="Event" Binding="{Binding Title}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <TextBlock Text="DATA-SOURCE HEALTH" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <StackPanel x:Name="HealthList" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 1: NETWORK TRAFFIC -->
+                <Grid x:Name="ViewTraffic" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <TextBlock Text="Network Activity &amp; Bandwidth History" Style="{StaticResource SectionTitle}"/>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button Content="Live (5m)" Style="{StaticResource SocPrimaryButton}" Margin="0,0,6,0" Click="TrafficRange_Click" Tag="LIVE"/>
+                            <Button Content="1h" Style="{StaticResource SocButton}" Margin="0,0,6,0" Click="TrafficRange_Click" Tag="1H"/>
+                            <Button Content="24h" Style="{StaticResource SocButton}" Margin="0,0,6,0" Click="TrafficRange_Click" Tag="24H"/>
+                            <Button Content="7d" Style="{StaticResource SocButton}" Margin="0,0,6,0" Click="TrafficRange_Click" Tag="7D"/>
+                            <Button Content="30d" Style="{StaticResource SocButton}" Margin="0,0,6,0" Click="TrafficRange_Click" Tag="30D"/>
+                            <Button Content="90d" Style="{StaticResource SocButton}" Click="TrafficRange_Click" Tag="90D"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Grid.Row="1" Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                        <ctrl:LiveTrafficChart x:Name="TrafficDetailChart" Height="260"/>
+                    </Border>
+                    <Border Grid.Row="2" Style="{StaticResource SocCard}">
+                        <StackPanel>
+                            <TextBlock Text="NETWORK ADAPTERS (REAL-TIME)" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                            <DataGrid x:Name="AdaptersGrid" Style="{StaticResource SocDataGrid}" MinHeight="220">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Adapter" Binding="{Binding Name}" Width="140"/>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding OperationalStatus}" Width="75"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding InterfaceType}" Width="115"/>
+                                    <DataGridTextColumn Header="Download" Binding="{Binding DownloadSpeedText}" Width="95"/>
+                                    <DataGridTextColumn Header="Upload" Binding="{Binding UploadSpeedText}" Width="95"/>
+                                    <DataGridTextColumn Header="Total Rx" Binding="{Binding TotalRxText}" Width="90"/>
+                                    <DataGridTextColumn Header="Total Tx" Binding="{Binding TotalTxText}" Width="90"/>
+                                    <DataGridTextColumn Header="IPv4" Binding="{Binding IPv4Text}" Width="125"/>
+                                    <DataGridTextColumn Header="DNS Servers" Binding="{Binding DnsText}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 2: ACTIVE CONNECTIONS -->
+                <Grid x:Name="ViewConnections" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Active Connection Intelligence" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <DockPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBox x:Name="ConnSearchBox" Style="{StaticResource SocTextBox}" Width="260" Margin="0,0,10,0"
+                                 TextChanged="ConnFilter_Changed" ToolTip="Search process, IP, port or state"/>
+                        <ComboBox x:Name="ConnFilterCombo" Style="{StaticResource SocComboBox}" Width="160" SelectionChanged="ConnFilter_Changed">
+                            <ComboBoxItem Content="All Connections" IsSelected="True"/>
+                            <ComboBoxItem Content="External Public IPs"/>
+                            <ComboBoxItem Content="Listening Ports"/>
+                            <ComboBoxItem Content="Newly Opened"/>
+                            <ComboBoxItem Content="SYN_SENT / Pending"/>
+                        </ComboBox>
+                        <Button Content="Inspect Selected Process…" Style="{StaticResource SocPrimaryButton}" DockPanel.Dock="Right" Click="InspectSelectedConn_Click"/>
+                    </DockPanel>
+                    <DataGrid x:Name="ConnectionsGrid" Grid.Row="2" Style="{StaticResource SocDataGrid}" MouseDoubleClick="InspectSelectedConn_Click">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Proto" Binding="{Binding Protocol}" Width="52"/>
+                            <DataGridTextColumn Header="Fam" Binding="{Binding AddressFamily}" Width="46"/>
+                            <DataGridTextColumn Header="Process" Binding="{Binding ProcessName}" Width="135"/>
+                            <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="56"/>
+                            <DataGridTextColumn Header="Local Address" Binding="{Binding LocalAddress}" Width="125"/>
+                            <DataGridTextColumn Header="LPort" Binding="{Binding LocalPort}" Width="56"/>
+                            <DataGridTextColumn Header="Remote Address" Binding="{Binding RemoteAddress}" Width="135"/>
+                            <DataGridTextColumn Header="RPort" Binding="{Binding RemotePort}" Width="56"/>
+                            <DataGridTextColumn Header="State" Binding="{Binding State}" Width="86"/>
+                            <DataGridTextColumn Header="Scope" Binding="{Binding RemoteScope}" Width="86"/>
+                            <DataGridTextColumn Header="Duration" Binding="{Binding DurationText}" Width="70"/>
+                            <DataGridTextColumn Header="Signature" Binding="{Binding SignatureStatus}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- 3: APPLICATIONS -->
+                <Grid x:Name="ViewApps" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Per-Application Network Usage" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <Border x:Name="EtwBanner" Grid.Row="1" Background="#172554" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <DockPanel>
+                            <Button x:Name="EtwElevateBtn" Content="Restart as Admin for ETW" Style="{StaticResource SocPrimaryButton}" DockPanel.Dock="Right" Click="Elevate_Click"/>
+                            <TextBlock x:Name="EtwBannerText" Foreground="#DBEAFE" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="AppsGrid" Grid.Row="2" Style="{StaticResource SocDataGrid}" MouseDoubleClick="InspectSelectedApp_Click">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Application" Binding="{Binding ProcessName}" Width="165"/>
+                            <DataGridTextColumn Header="PID" Binding="{Binding SamplePid}" Width="58"/>
+                            <DataGridTextColumn Header="Conns" Binding="{Binding ActiveConnectionCount}" Width="58"/>
+                            <DataGridTextColumn Header="External" Binding="{Binding ExternalConnectionCount}" Width="66"/>
+                            <DataGridTextColumn Header="Listen" Binding="{Binding ListeningPortCount}" Width="56"/>
+                            <DataGridTextColumn Header="Down Speed" Binding="{Binding DownSpeedText}" Width="98"/>
+                            <DataGridTextColumn Header="Up Speed" Binding="{Binding UpSpeedText}" Width="98"/>
+                            <DataGridTextColumn Header="Signature" Binding="{Binding SignatureStatus}" Width="90"/>
+                            <DataGridTextColumn Header="Baseline" Binding="{Binding BaselineText}" Width="88"/>
+                            <DataGridTextColumn Header="Top Remote Endpoints" Binding="{Binding EndpointsText}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- 4: LOCAL NETWORK -->
+                <Grid x:Name="ViewLan" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="Authorized Local Network Discovery" Style="{StaticResource SectionTitle}"/>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button Content="Acknowledge Selected" Style="{StaticResource SocButton}" Margin="0,0,8,0" Click="AckLanDevice_Click"/>
+                            <Button x:Name="LanScanBtn" Content="Scan My Local Subnet (/24)" Style="{StaticResource SocPrimaryButton}" Click="LanScan_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Grid.Row="1" Background="#0F172A" BorderBrush="#1F2E4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                        <TextBlock x:Name="LanStatusText" FontSize="12" Foreground="#94A3B8"
+                                   Text="Passive ARP/NDP neighbor cache mode. Manual scan sends rate-limited ICMP pings strictly within your own connected private RFC1918 subnet — never external IPs or ports."/>
+                    </Border>
+                    <DataGrid x:Name="LanGrid" Grid.Row="2" Style="{StaticResource SocDataGrid}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="IP Address" Binding="{Binding IpAddress}" Width="125"/>
+                            <DataGridTextColumn Header="MAC Address" Binding="{Binding MacAddress}" Width="140"/>
+                            <DataGridTextColumn Header="Vendor (Offline OUI)" Binding="{Binding Vendor}" Width="175"/>
+                            <DataGridTextColumn Header="Hostname" Binding="{Binding Hostname}" Width="165"/>
+                            <DataGridTextColumn Header="Role" Binding="{Binding RoleText}" Width="88"/>
+                            <DataGridTextColumn Header="Acknowledged" Binding="{Binding Acknowledged}" Width="95"/>
+                            <DataGridTextColumn Header="First Seen" Binding="{Binding FirstSeenUtc.LocalDateTime, StringFormat=MM-dd HH:mm}" Width="105"/>
+                            <DataGridTextColumn Header="Last Seen" Binding="{Binding LastSeenUtc.LocalDateTime, StringFormat=MM-dd HH:mm:ss}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- 5: DNS & IP INTELLIGENCE -->
+                <ScrollViewer x:Name="ViewDnsIp" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="DNS, IP &amp; Privacy Intelligence" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <UniformGrid Columns="3" Margin="0,0,0,12">
+                            <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="PUBLIC IP &amp; ASN (OPT-IN)" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="IntelPublicIpText" Text="Offline (consent required)" FontSize="14" FontWeight="Bold" Margin="0,6,0,4" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="IntelAsnText" Text="ISP / ASN: Enable in Settings" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                    <Button Content="Refresh Public IP" Style="{StaticResource SocButton}" HorizontalAlignment="Left" Click="RefreshPublicIp_Click"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="PROXY &amp; VPN STATUS" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="IntelProxyText" Text="Direct (no proxy)" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="IntelVpnText" Text="VPN: Not detected" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="IntelWinHttpText" Text="" FontSize="11" Foreground="#64748B" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <TextBlock Text="IPv6 &amp; DNS ENCRYPTION" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="IntelIpv6Text" Text="Checking…" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="IntelDohText" Text="DoH: Checking…" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="IntelTunnelText" Text="" FontSize="11" Foreground="#FBBF24" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="WEBRTC PRIVACY TEST GUIDANCE (BROWSER-SIDE)" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
+                                <TextBlock FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap"
+                                           Text="WebRTC ICE candidates are only exposed inside your web browser — a desktop monitor cannot test them directly. To check for WebRTC IP leaks: (1) Open Chrome, Edge, or Firefox with your VPN active. (2) Visit a trusted WebRTC test page such as browserleaks.com/webrtc or mullvad.net/check. (3) Confirm your real ISP public IP does not appear under 'Public IP' candidates. Note: browser DNS-over-HTTPS (DoH) also bypasses Windows DNS cache/ETW monitoring."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="OBSERVED DNS QUERIES / CACHE" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="DnsQueriesGrid" Style="{StaticResource SocDataGrid}" Height="230">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Time" Binding="{Binding Timestamp.LocalDateTime, StringFormat=HH:mm:ss}" Width="76"/>
+                                        <DataGridTextColumn Header="Domain" Binding="{Binding Domain}" Width="260"/>
+                                        <DataGridTextColumn Header="Type" Binding="{Binding RecordType}" Width="60"/>
+                                        <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="120"/>
+                                        <DataGridTextColumn Header="Process" Binding="{Binding ProcessName}" Width="120"/>
+                                        <DataGridTextColumn Header="Result" Binding="{Binding ResolvedData}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SocCard}">
+                            <StackPanel>
+                                <TextBlock Text="IP CHANGE HISTORY" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="IpHistoryGrid" Style="{StaticResource SocDataGrid}" Height="160">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Time" Binding="{Binding Timestamp.LocalDateTime, StringFormat=yyyy-MM-dd HH:mm}" Width="130"/>
+                                        <DataGridTextColumn Header="Scope" Binding="{Binding Scope}" Width="75"/>
+                                        <DataGridTextColumn Header="Family" Binding="{Binding Family}" Width="60"/>
+                                        <DataGridTextColumn Header="IP Address" Binding="{Binding Address}" Width="170"/>
+                                        <DataGridTextColumn Header="ISP / ASN" Binding="{Binding Isp}" Width="200"/>
+                                        <DataGridTextColumn Header="Provider" Binding="{Binding SourceProvider}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 6: SECURITY EVENT CENTRE -->
+                <Grid x:Name="ViewEvents" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="190"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Live Security Event Centre" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <DockPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBox x:Name="EventSearchBox" Style="{StaticResource SocTextBox}" Width="240" Margin="0,0,8,0" TextChanged="EventFilter_Changed"/>
+                        <ComboBox x:Name="EventSeverityCombo" Style="{StaticResource SocComboBox}" Width="135" Margin="0,0,8,0" SelectionChanged="EventFilter_Changed">
+                            <ComboBoxItem Content="All Severities" IsSelected="True"/>
+                            <ComboBoxItem Content="Critical"/>
+                            <ComboBoxItem Content="High"/>
+                            <ComboBoxItem Content="Medium"/>
+                            <ComboBoxItem Content="Informational"/>
+                        </ComboBox>
+                        <ComboBox x:Name="EventStatusCombo" Style="{StaticResource SocComboBox}" Width="135" SelectionChanged="EventFilter_Changed">
+                            <ComboBoxItem Content="All Statuses" IsSelected="True"/>
+                            <ComboBoxItem Content="Active"/>
+                            <ComboBoxItem Content="Acknowledged"/>
+                        </ComboBox>
+                        <Button Content="Refresh" Style="{StaticResource SocButton}" DockPanel.Dock="Right" Click="RefreshEvents_Click"/>
+                    </DockPanel>
+                    <DataGrid x:Name="EventsGrid" Grid.Row="2" Style="{StaticResource SocDataGrid}" SelectionChanged="EventsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Timestamp" Binding="{Binding Timestamp.LocalDateTime, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="135"/>
+                            <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="88"/>
+                            <DataGridTextColumn Header="Evidence" Binding="{Binding EpistemicTag}" Width="140"/>
+                            <DataGridTextColumn Header="Module" Binding="{Binding Module}" Width="125"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="92"/>
+                            <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Border Grid.Row="3" Style="{StaticResource SocCard}" Margin="0,10,0,0" Padding="12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="260"/>
+                            </Grid.ColumnDefinitions>
+                            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock x:Name="EventDetailTitle" Text="Select an event to inspect details." FontSize="14" FontWeight="Bold" Foreground="#38BDF8"/>
+                                    <TextBlock x:Name="EventDetailMeta" FontSize="11" Foreground="#FBBF24" Margin="0,2,0,6"/>
+                                    <TextBlock Text="WHY FLAGGED:" FontSize="10" FontWeight="Bold" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="EventDetailReason" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                                    <TextBlock Text="INVESTIGATION STEPS:" FontSize="10" FontWeight="Bold" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="EventDetailSteps" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                                    <TextBlock Text="RECOMMENDED ACTION:" FontSize="10" FontWeight="Bold" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="EventDetailAction" FontSize="12" Foreground="#A7F3D0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="ANALYST NOTE" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="EventNoteBox" Style="{StaticResource SocTextBox}" Height="82" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <Button Content="Acknowledge Event" Style="{StaticResource SocPrimaryButton}" Margin="0,0,0,6" Click="AckEvent_Click"/>
+                                <Button Content="Inspect Related Process" Style="{StaticResource SocButton}" Click="InspectEventProcess_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- 7: THREATS & BASELINE -->
+                <ScrollViewer x:Name="ViewBaseline" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="Threat Awareness, Baseline &amp; Score Ledger" Style="{StaticResource SectionTitle}"/>
+                            <Button Content="Reset Baseline…" Style="{StaticResource SocDangerButton}" DockPanel.Dock="Right" Click="ResetBaseline_Click"/>
+                        </DockPanel>
+                        <UniformGrid Columns="4" Margin="0,0,0,12">
+                            <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="BASELINE STATUS" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="BaseStatusText" Text="Learning…" FontSize="18" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,4"/>
+                                    <ProgressBar x:Name="BaseProgress" Height="6" Maximum="100" Foreground="#38BDF8" Background="#1E293B"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="KNOWN APPS" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="BaseAppsText" Text="0" Style="{StaticResource KpiValue}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="KNOWN LISTENERS" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="BaseListenersText" Text="0" Style="{StaticResource KpiValue}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <TextBlock Text="BASELINE AVG RATE" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="BaseAvgRateText" Text="↓ 0 / ↑ 0" FontSize="13" FontWeight="Bold" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="ACTIVE SECURITY SCORE DEDUCTIONS (EXACT FORMULA: 100 − SUM)" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="ScoreLedgerGrid" Style="{StaticResource SocDataGrid}" Height="220">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="140"/>
+                                        <DataGridTextColumn Header="Points" Binding="{Binding PointsDeducted, StringFormat=-{0}}" Width="70"/>
+                                        <DataGridTextColumn Header="Evidence Type" Binding="{Binding EpistemicTag}" Width="150"/>
+                                        <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="*"/>
+                                        <DataGridTextColumn Header="Ref" Binding="{Binding EvidenceRef}" Width="120"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SocCard}">
+                            <StackPanel>
+                                <TextBlock Text="UNAVAILABLE / LIMITED CHECKS (DATA CONFIDENCE HONESTY)" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="UnavailableChecksText" FontSize="12" Foreground="#FBBF24" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 8: RESPONSE & AUDIT LOG -->
+                <Grid x:Name="ViewResponse" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Network Recovery &amp; Action Audit Log" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <Border Grid.Row="1" Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="PERMISSION-FIRST RECOVERY ACTIONS (ALL REQUIRE EXPLICIT CONFIRMATION)" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                            <WrapPanel>
+                                <Button Content="Flush DNS Cache" Style="{StaticResource SocButton}" Margin="0,0,8,8" Click="RepairAction_Click" Tag="FlushDnsCache"/>
+                                <Button Content="Renew DHCP Lease" Style="{StaticResource SocButton}" Margin="0,0,8,8" Click="RepairAction_Click" Tag="RenewDhcpLease"/>
+                                <Button Content="Release &amp; Renew DHCP" Style="{StaticResource SocButton}" Margin="0,0,8,8" Click="RepairAction_Click" Tag="ReleaseAndRenewDhcp"/>
+                                <Button Content="Restart Selected Adapter…" Style="{StaticResource SocButton}" Margin="0,0,8,8" Click="RestartAdapter_Click"/>
+                                <Button Content="Reset Winsock (Admin + Reboot)" Style="{StaticResource SocDangerButton}" Margin="0,0,8,8" Click="RepairAction_Click" Tag="ResetWinsock"/>
+                                <Button Content="Reset TCP/IP Stack (Admin + Reboot)" Style="{StaticResource SocDangerButton}" Margin="0,0,8,8" Click="RepairAction_Click" Tag="ResetTcpIpStack"/>
+                                <Button Content="Clear IP Reputation Cache" Style="{StaticResource SocButton}" Margin="0,0,8,8" Click="RepairAction_Click" Tag="ClearReputationCache"/>
+                            </WrapPanel>
+                            <TextBlock FontSize="11" Foreground="#94A3B8" Margin="0,4,0,0"
+                                       Text="Hard Guardrail: NETSHIELD PRO never disables Windows Defender or Firewall automatically and never terminates processes without your explicit approval."/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="2" Style="{StaticResource SocCard}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="USER-APPROVED ACTION AUDIT LOG" Style="{StaticResource CardTitle}"/>
+                                <Button Content="Refresh" Style="{StaticResource SocButton}" DockPanel.Dock="Right" Click="RefreshAudit_Click"/>
+                            </DockPanel>
+                            <DataGrid x:Name="AuditGrid" Style="{StaticResource SocDataGrid}" MinHeight="240">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Timestamp.LocalDateTime, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="135"/>
+                                    <DataGridTextColumn Header="Action" Binding="{Binding ActionType}" Width="140"/>
+                                    <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="170"/>
+                                    <DataGridTextColumn Header="Confirmed" Binding="{Binding UserConfirmed}" Width="75"/>
+                                    <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome}" Width="80"/>
+                                    <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 9: REPORTS & EXPORTS -->
+                <ScrollViewer x:Name="ViewReports" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Historical Summaries &amp; Incident Reports" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <Border Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <TextBlock Text="Report Period:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ComboBox x:Name="ReportPeriodCombo" Style="{StaticResource SocComboBox}" Width="160" Margin="0,0,10,0" SelectionChanged="ReportPeriod_Changed">
+                                        <ComboBoxItem Content="Last 24 Hours" IsSelected="True" Tag="1"/>
+                                        <ComboBoxItem Content="Last 7 Days" Tag="7"/>
+                                        <ComboBoxItem Content="Last 30 Days" Tag="30"/>
+                                        <ComboBoxItem Content="Last 90 Days" Tag="90"/>
+                                    </ComboBox>
+                                    <Button Content="Refresh Summary" Style="{StaticResource SocButton}" Click="RefreshSummary_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ReportSummaryText" FontSize="13" Foreground="#E2E8F0" TextWrapping="Wrap" Margin="0,0,0,16"
+                                           Text="Loading summary from local SQLite database…"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Export HTML Incident Report…" Style="{StaticResource SocPrimaryButton}" Margin="0,0,10,0" Click="ExportHtml_Click"/>
+                                    <Button Content="Export JSON Bundle…" Style="{StaticResource SocButton}" Margin="0,0,10,0" Click="ExportJson_Click"/>
+                                    <Button Content="Export Alerts CSV…" Style="{StaticResource SocButton}" Click="ExportCsv_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 10: SETTINGS & CONTROLS -->
+                <ScrollViewer x:Name="ViewSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="Monitoring Controls, Privacy &amp; Storage" Style="{StaticResource SectionTitle}"/>
+                            <Button Content="Save Settings" Style="{StaticResource SocPrimaryButton}" DockPanel.Dock="Right" Width="130" Click="SaveSettings_Click"/>
+                        </DockPanel>
+
+                        <UniformGrid Columns="2" Margin="0,0,0,12">
+                            <!-- Monitoring Settings -->
+                            <Border Style="{StaticResource SocCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="MONITORING &amp; ALERTS" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="Refresh Interval (ms):" FontSize="11" Foreground="#94A3B8"/>
+                                    <TextBox x:Name="SetRefreshMs" Style="{StaticResource SocTextBox}" Margin="0,2,0,8" Text="1000"/>
+                                    <TextBlock Text="Alert Sensitivity:" FontSize="11" Foreground="#94A3B8"/>
+                                    <ComboBox x:Name="SetSensitivity" Style="{StaticResource SocComboBox}" Margin="0,2,0,8">
+                                        <ComboBoxItem Content="Low"/>
+                                        <ComboBoxItem Content="Balanced" IsSelected="True"/>
+                                        <ComboBoxItem Content="High"/>
+                                    </ComboBox>
+                                    <CheckBox x:Name="SetDesktopNotif" Content="Enable Windows desktop notifications" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="SetSound" Content="Play optional alert sound" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="SetTrayClose" Content="Minimize to system tray when closing window" Style="{StaticResource SocCheckBox}"/>
+                                    <TextBlock Text="Retention Days (7–365):" FontSize="11" Foreground="#94A3B8" Margin="0,8,0,0"/>
+                                    <TextBox x:Name="SetRetentionDays" Style="{StaticResource SocTextBox}" Margin="0,2,0,0" Text="90"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Modules -->
+                            <Border Style="{StaticResource SocCard}">
+                                <StackPanel>
+                                    <TextBlock Text="MONITORING MODULES" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <CheckBox x:Name="ModTraffic" Content="Network traffic &amp; adapter monitor" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModConns" Content="Active TCP/UDP connection monitor" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModEtw" Content="ETW per-app bytes &amp; live DNS (Admin)" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModDns" Content="DNS config &amp; resolver cache monitor" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModFirewall" Content="Firewall &amp; Windows Event Log monitor" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModProxy" Content="Proxy, VPN &amp; IPv6 exposure monitor" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModLan" Content="Passive local network ARP discovery" Style="{StaticResource SocCheckBox}"/>
+                                    <CheckBox x:Name="ModAnomaly" Content="Baseline &amp; behavioural anomaly engine" Style="{StaticResource SocCheckBox}"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- External Providers -->
+                        <Border Style="{StaticResource SocCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="OPTIONAL EXTERNAL IP &amp; REPUTATION PROVIDERS (DISABLED BY DEFAULT)" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="SetExternalConsent" Style="{StaticResource SocCheckBox}" Margin="0,0,0,8"
+                                          Content="Enable optional outbound lookups (prompts disclosure consent before turning on)"
+                                          Checked="ExternalConsent_Checked"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Public IP / ASN Provider:" FontSize="11" Foreground="#94A3B8"/>
+                                        <ComboBox x:Name="SetPublicIpProvider" Style="{StaticResource SocComboBox}" Margin="0,2,0,8">
+                                            <ComboBoxItem Content="None" IsSelected="True"/>
+                                            <ComboBoxItem Content="Ipify"/>
+                                            <ComboBoxItem Content="IpInfo"/>
+                                            <ComboBoxItem Content="Custom"/>
+                                        </ComboBox>
+                                        <TextBlock Text="Custom Public IP HTTPS URL (optional):" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBox x:Name="SetCustomPublicIpUrl" Style="{StaticResource SocTextBox}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="IP Reputation Provider:" FontSize="11" Foreground="#94A3B8"/>
+                                        <ComboBox x:Name="SetRepProvider" Style="{StaticResource SocComboBox}" Margin="0,2,0,8">
+                                            <ComboBoxItem Content="None" IsSelected="True"/>
+                                            <ComboBoxItem Content="AbuseIpDb"/>
+                                            <ComboBoxItem Content="VirusTotal"/>
+                                            <ComboBoxItem Content="Custom"/>
+                                        </ComboBox>
+                                        <TextBlock Text="API Key (stored locally):" FontSize="11" Foreground="#94A3B8"/>
+                                        <PasswordBox x:Name="SetRepApiKey" Background="#0A1222" Foreground="#F1F5F9" BorderBrush="#1F2E4D" Padding="6,4" Margin="0,2,0,4"/>
+                                        <CheckBox x:Name="SetUseDpapi" Content="Encrypt API key with Windows DPAPI (note: tied to this PC/user if USB moves)" Style="{StaticResource SocCheckBox}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Storage & Privacy -->
+                        <Border Style="{StaticResource SocCard}">
+                            <StackPanel>
+                                <TextBlock Text="LOCAL STORAGE DIAGNOSTICS &amp; HONEST SCOPE" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="StorageDiagText" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <Button Content="Purge All Local History…" Style="{StaticResource SocDangerButton}" HorizontalAlignment="Left" Click="PurgeHistory_Click"/>
+                                <TextBlock FontSize="11" Foreground="#64748B" Margin="0,10,0,0" TextWrapping="Wrap"
+                                           Text="Disclosure: NETSHIELD PRO is a network monitoring and privacy-awareness platform. It does not decrypt HTTPS traffic, does not act as antivirus software, and cannot prove ISP surveillance or guarantee anonymity."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- STATUS BAR -->
+        <Border Grid.Row="3" Background="#070B14" BorderBrush="{StaticResource BorderBrushSoc}" BorderThickness="0,1,0,0" Padding="14,0">
+            <DockPanel VerticalAlignment="Center">
+                <TextBlock x:Name="StatusLeftText" Text="Initializing…" FontSize="10" Foreground="#94A3B8"/>
+                <TextBlock x:Name="StatusRightText" Text="" FontSize="10" Foreground="#64748B" DockPanel.Dock="Right"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

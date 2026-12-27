@@ -1,0 +1,80 @@
+<Window x:Class="NetShieldPro.UI.Dialogs.ProcessInspectorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Process &amp; Connection Inspector — NETSHIELD PRO"
+        Width="780" Height="560" WindowStartupLocation="CenterOwner"
+        Background="#0D1526" Foreground="#F1F5F9">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="CONFIRMED OBSERVATION — PROCESS INSPECTOR" Foreground="#38BDF8" FontSize="10" FontWeight="Bold"/>
+            <TextBlock x:Name="HeaderText" FontSize="20" FontWeight="Bold" Margin="0,2,0,0"/>
+            <TextBlock x:Name="SubHeaderText" FontSize="12" Foreground="#94A3B8"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource SocCard}" Margin="0,0,0,12" Padding="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Executable Path:" Foreground="#94A3B8" FontSize="12"/>
+                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="PathText" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
+                <TextBlock Grid.Row="1" Text="SHA-256 Hash:" Foreground="#94A3B8" FontSize="12" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="HashText" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="2" Text="Digital Signature:" Foreground="#94A3B8" FontSize="12" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SigText" FontSize="12" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="3" Text="Started / Memory:" Foreground="#94A3B8" FontSize="12" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="MemText" FontSize="12" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="4" Text="IP Reputation:" Foreground="#94A3B8" FontSize="12" Margin="0,5,0,0"/>
+                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="RepText" FontSize="12" Foreground="#FBBF24" TextWrapping="Wrap" Margin="0,5,0,0"
+                           Text="Click 'Lookup Selected IP' to check cache or configured consent-gated provider."/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="ACTIVE SOCKETS" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                <DataGrid x:Name="SocketsGrid" Style="{StaticResource SocDataGrid}" Height="235">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Proto" Binding="{Binding Protocol}" Width="48"/>
+                        <DataGridTextColumn Header="Local" Binding="{Binding LocalAddress}" Width="105"/>
+                        <DataGridTextColumn Header="LPort" Binding="{Binding LocalPort}" Width="52"/>
+                        <DataGridTextColumn Header="Remote" Binding="{Binding RemoteAddress}" Width="115"/>
+                        <DataGridTextColumn Header="RPort" Binding="{Binding RemotePort}" Width="52"/>
+                        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="82"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="RECENT DNS (ETW)" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                <ListBox x:Name="DnsList" Background="#0A1222" Foreground="#CBD5E1" BorderBrush="#1F2E4D" Height="235" FontSize="11"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="RepBtn" Content="Lookup Selected IP" Style="{StaticResource SocButton}" Margin="0,0,8,0" Click="LookupIp_Click"/>
+            <Button x:Name="CopyBtn" Content="Copy IOC Summary" Style="{StaticResource SocButton}" Margin="0,0,8,0" Click="Copy_Click"/>
+            <Button x:Name="KillBtn" Content="Terminate Process…" Style="{StaticResource SocDangerButton}" Margin="0,0,8,0" Click="Kill_Click"/>
+            <Button Content="Close" Style="{StaticResource SocPrimaryButton}" Width="90" Click="Close_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
